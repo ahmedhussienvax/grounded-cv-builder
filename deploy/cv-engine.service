@@ -1,0 +1,33 @@
+[Unit]
+Description=Local CV Engine
+After=network.target
+
+[Service]
+Type=simple
+User=cvengine
+Group=cvengine
+WorkingDirectory=/opt/cv-engine
+ExecStart=/opt/cv-engine/.venv/bin/cv-engine --ui --no-browser --host 127.0.0.1 --port 5000
+EnvironmentFile=-/etc/cv-engine.env
+Environment=CV_ENGINE_JOBS_DIR=/var/lib/cv-engine/jobs
+Environment=CV_ENGINE_ACCESS_MODE=local
+StateDirectory=cv-engine
+StateDirectoryMode=0700
+UMask=0077
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/cv-engine
+NoNewPrivileges=true
+RestrictSUIDSGID=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+MemoryMax=1G
+TasksMax=256
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=420
+
+[Install]
+WantedBy=multi-user.target

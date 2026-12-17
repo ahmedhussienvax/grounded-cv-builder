@@ -1,0 +1,29 @@
+services:
+  cv-engine:
+    build: .
+    image: cv-engine:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:5000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      CV_ENGINE_JOBS_DIR: /data/jobs
+      CV_ENGINE_ACCESS_MODE: local
+    volumes:
+      - cv-engine-jobs:/data/jobs
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 256
+    stop_grace_period: 420s
+
+volumes:
+  cv-engine-jobs:

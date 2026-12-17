@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="cv-engine-token" content="__CV_ENGINE_TOKEN__">
+  <title>CV Engine — Grounded CV Drafting</title>
+  <link rel="stylesheet" href="/dashboard.css">
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <header>
+      <div class="brand">
+        <div class="brand-logo">CV</div>
+        <div class="brand-title">
+          <h1>CV Engine Dashboard</h1>
+          <p>Grounded CV drafting, factual review and career planning</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <label for="uiLanguageSelect">Interface language</label><select id="uiLanguageSelect"><option value="en">English</option><option value="ar">العربية</option></select>
+        <div id="statusBadge" class="badge-status" role="status" aria-live="polite">Engine Ready</div>
+        <button id="stopEngineBtn" class="btn btn-secondary btn-sm" type="button">Stop engine</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      
+      <!-- Left Column: Input & Configuration -->
+      <div class="left-col">
+        
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">1. Client Materials (Drop Zone)</span>
+          </div>
+
+          <!-- Old CV Dropzone -->
+          <div class="form-group">
+            <label class="form-label" for="cvFileInput">Old CV / Resume (PDF, DOCX, Images, MD, TXT)</label>
+            <div class="dropzone" id="cvDropzone">
+              <input type="file" id="cvFileInput" accept=".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp">
+              <div class="dropzone-icon">📄</div>
+              <div class="dropzone-text" id="cvFileLabel">Drag & drop old CV or browse</div>
+              <div class="dropzone-hint">Supports scanned Arabic & English image CVs</div>
+            </div>
+          </div>
+
+          <!-- Job Description Input -->
+          <div class="form-group">
+            <label class="form-label" for="jdTextInput">Target Job Description (Text or File)</label>
+            <textarea id="jdTextInput" dir="auto" placeholder="Paste target job posting here, or browse a file below..."></textarea>
+            <div class="dropzone" style="margin-top: 8px; padding: 10px;" id="jdDropzone">
+              <input type="file" id="jdFileInput" aria-label="Job description file" accept=".txt,.md,.pdf,.docx">
+              <span class="dropzone-hint" id="jdFileLabel">or drop a job_description.txt file</span>
+            </div>
+          </div>
+
+          <!-- Certificates & Additional Docs -->
+          <div class="form-group">
+            <label class="form-label" for="certFileInput">Certificates & Credentials (Optional)</label>
+            <div class="dropzone" id="certDropzone">
+              <input type="file" id="certFileInput" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.md,.docx">
+              <div class="dropzone-icon">🎖️</div>
+              <div class="dropzone-text">Drop certificate PDFs or photos</div>
+              <div class="dropzone-hint">Multi-file upload supported</div>
+            </div>
+            <div class="file-badge-list" id="certList"></div>
+          </div>
+
+          <!-- New Experiences / Notes -->
+          <div class="form-group">
+            <label class="form-label" for="newExpInput">New Experiences / Raw Notes (Optional)</label>
+            <textarea id="newExpInput" dir="auto" placeholder="Add bullet points about new projects, promoted roles, or skills to incorporate..."></textarea>
+          </div>
+
+          <!-- Pipeline Configuration -->
+          <div class="panel-header" style="margin-top: 24px;">
+            <span class="panel-title">2. Settings for New Jobs</span>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="providerSelect">LLM Provider</label>
+              <select id="providerSelect" >
+                <option value="openai">OpenAI (Official)</option>
+                <option value="agentrouter">AgentRouter.org (Custom Router)</option>
+                <option value="openrouter">OpenRouter.ai</option>
+                <option value="custom">Custom OpenAI-Compatible API</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="claude">Anthropic Claude</option>
+                <option value="ollama">Local Ollama</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="toneSelect">Tone</label>
+              <select id="toneSelect">
+                <option value="professional">Professional</option>
+                <option value="modern">Modern & Concise</option>
+                <option value="executive">Executive</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="pagesInput">Target pages (advisory)</label><input id="pagesInput" type="number" min="1" max="3" value="2"></div>
+            <div class="form-group"><label class="form-label" for="wordsInput">Word budget</label><input id="wordsInput" type="number" min="100" max="5000" value="1200"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="outputLanguageSelect">Output language</label><select id="outputLanguageSelect"><option value="en">English</option><option value="ar">العربية</option><option value="mixed">Mixed / preserve sources</option></select></div>
+            <div class="form-group"><label class="form-label" for="directionSelect">Document direction</label><select id="directionSelect"><option value="auto">Automatic</option><option value="ltr">Left to right</option><option value="rtl">Right to left</option></select></div>
+          </div>
+
+          <!-- Custom Base URL & Model Name Fields (for AgentRouter / Custom) -->
+          <div class="form-row" id="customProviderFields">
+            <div class="form-group" id="baseUrlContainer">
+              <label class="form-label" for="baseUrlInput">Base URL</label>
+              <input type="text" id="baseUrlInput" placeholder="https://api.example.com/v1">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="modelInput">Model Name</label>
+              <input type="text" id="modelInput" placeholder="Model ID (leave empty for server default)">
+            </div>
+          </div>
+
+          <div class="form-group" id="apiKeyContainer">
+            <label class="form-label" for="apiKeyInput">API Key / Token (Optional if set in .env)</label>
+            <input type="password" id="apiKeyInput" placeholder="Provider API key" autocomplete="off">
+          </div>
+
+          <div class="toggle-group">
+            <label class="toggle-label">
+              <input type="checkbox" id="skipResearchToggle" checked> Skip web research (faster / works offline)
+            </label>
+            <label class="toggle-label">
+              Factual verification is required before CV files can be released.
+            </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="generatePdfToggle" checked> Generate PDF in addition to DOCX
+            </label>
+            <p id="pdfCapability" class="form-label"></p>
+          </div>
+
+          <p id="privacySummary" class="form-label">Candidate text is sent to the selected provider. Files remain in local job storage; keys are never saved.</p>
+          <p id="messageBox" class="notice" role="alert" hidden></p>
+          <button id="retryStatusBtn" class="btn btn-secondary btn-sm" hidden>Reload job status</button>
+          <button id="newJobBtn" class="btn btn-secondary btn-sm">Start new job</button>
+          <button id="runBtn" class="btn btn-primary" style="margin-top: 24px;">
+            🚀 Run Full Pipeline
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Progress Stepper & Results -->
+      <div class="right-col">
+        
+        <!-- Stepper Panel -->
+        <div class="panel" style="margin-bottom: 24px;">
+          <div class="panel-header">
+            <span class="panel-title">Pipeline Execution Stepper</span>
+            <span id="elapsedTime" style="font-size: 12px; color: var(--text-dim);">0.0s</span>
+          </div>
+
+          <div class="stepper">
+            <div class="step-item" id="step-1">
+              <div class="step-icon">1</div>
+              <div class="step-content">
+                <div class="step-title">Phase 1: Input Parsing & Multi-Modal OCR</div>
+                <div class="step-desc">Extract text from PDF, DOCX, and Arabic/English image documents</div>
+              </div>
+            </div>
+
+            <div class="step-item" id="step-1_5">
+              <div class="step-icon">1.5</div>
+              <div class="step-content">
+                <div class="step-title">Phase 1.5: Intake Triage Quality Gate</div>
+                <div class="step-desc">Request missing essential facts</div>
+              </div>
+            </div>
+
+            <div class="step-item" id="step-2">
+              <div class="step-icon">2</div>
+              <div class="step-content">
+                <div class="step-title">Phase 2: JD Keyword Extraction & Baseline Coverage</div>
+                <div class="step-desc">Extract hard skills, soft skills, tools, and calculate match baseline</div>
+              </div>
+            </div>
+
+            <div class="step-item" id="step-3">
+              <div class="step-icon">3</div>
+              <div class="step-content">
+                <div class="step-title">Phase 3: Web Research & Company Context</div>
+                <div class="step-desc">Gather company culture, tech stack, and role expectations</div>
+              </div>
+            </div>
+
+            <div class="step-item" id="step-4">
+              <div class="step-icon">4</div>
+              <div class="step-content">
+                <div class="step-title">Phase 4: Grounded CV Draft</div>
+                <div class="step-desc">Draft from candidate source evidence</div>
+              </div>
+            </div>
+
+            <div class="step-item" id="step-5">
+              <div class="step-icon">5</div>
+              <div class="step-content">
+                <div class="step-title">Phase 5: Factual Verification</div>
+                <div class="step-desc">Cross-reference all claims against original source text</div>
+              </div>
+            </div>
+
+            <div class="step-item" id="step-6">
+              <div class="step-icon">6</div>
+              <div class="step-content">
+                <div class="step-title">Phase 6: Formatting, DOCX/PDF & Final Keyword Coverage</div>
+                <div class="step-desc">Create verified documents and compare the same JD vocabulary</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="console-panel" id="consoleOutput" role="region" aria-label="Processing log" tabindex="0">Waiting to start pipeline...</div>
+        </div>
+
+        <!-- Results Panel -->
+        <div class="panel" id="resultsPanel" style="display: none;">
+          <details id="deleteJobPanel" hidden><summary>Delete local job files</summary>
+            <p>Download the audit and documents first. Deletion removes this job's uploads, evidence, revisions and logs.</p>
+            <label><input type="checkbox" id="confirmJobDeletion"> Remove the current job and all its files</label>
+            <button id="deleteJobBtn" class="btn btn-secondary btn-sm" disabled>Delete this job</button>
+          </details>
+          <div class="panel-header">
+            <span class="panel-title">Generated Outputs & Analytics</span>
+          </div>
+
+          <div class="tabs-nav" role="tablist" aria-label="Results">
+            <button class="tab-btn active" data-tab="tab-ats" id="button-tab-ats" role="tab" aria-controls="tab-ats" aria-selected="false">📊 Keyword Coverage</button>
+            <button class="tab-btn" data-tab="tab-cv" id="button-tab-cv" role="tab" aria-controls="tab-cv" aria-selected="false">📄 Tailored CV Preview</button>
+            <button class="tab-btn" data-tab="tab-gap" id="button-tab-gap" role="tab" aria-controls="tab-gap" aria-selected="false">🗺️ Gap Analysis Roadmap</button>
+            <button class="tab-btn" data-tab="tab-audit" id="button-tab-audit" role="tab" aria-controls="tab-audit" aria-selected="false">🛡️ Fact-Check Audit</button>
+          </div>
+
+          <!-- Tab 1: ATS Score -->
+          <div id="tab-ats" class="tab-content active" role="tabpanel" aria-labelledby="button-tab-ats" tabindex="0">
+            <div class="ats-metrics">
+              <div class="metric-card">
+                <div class="metric-title">Baseline Keyword Coverage</div>
+                <div class="metric-value" id="scoreBefore">--%</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-title">Tailored Keyword Coverage</div>
+                <div class="metric-value score-boost" id="scoreAfter">--%</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-title">Coverage Improvement</div>
+                <div class="metric-value score-boost" id="scoreDelta">+0%</div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Matched JD Keywords in Output</label>
+              <div class="keyword-cloud" id="matchedKeywords"></div>
+            </div>
+
+            <div class="form-group" style="margin-top: 16px;">
+              <label class="form-label">JD terms not evidenced in this CV</label>
+              <div class="keyword-cloud" id="missingKeywords"></div>
+            </div>
+          </div>
+
+          <details><summary>Why terms matched · Company research sources</summary><div id="coverageDetails"></div><pre id="researchView"></pre></details>
+          <!-- Tab 2: CV Preview & Edit -->
+          <div id="tab-cv" class="tab-content" role="tabpanel" aria-labelledby="button-tab-cv" tabindex="0">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <span class="form-label" style="margin:0;">Interactive CV Editor</span>
+              <button class="btn btn-secondary btn-sm" id="reformatBtn" >💾 Rebuild DOCX from text</button>
+            </div>
+            <textarea id="cvMarkdownEditor" aria-label="CV Markdown editor" dir="auto" class="markdown-view" style="width: 100%; min-height: 440px;"></textarea>
+            <button id="reloadDraftBtn" class="btn btn-secondary btn-sm" type="button">Replace editor with latest saved draft</button>
+            
+            <div class="download-grid">
+              <a id="downloadDocxBtn" class="btn btn-primary" href="#" target="_blank">📥 Download DOCX</a>
+              <a id="downloadPdfBtn" class="btn btn-secondary" href="#" target="_blank">📄 Download PDF</a>
+            </div>
+          </div>
+
+          <!-- Tab 3: Gap Analysis Roadmap -->
+          <div id="tab-gap" class="tab-content" role="tabpanel" aria-labelledby="button-tab-gap" tabindex="0">
+            <div id="roadmapKeyPanel" class="form-group" hidden>
+              <label for="roadmapApiKeyInput">API key for the original job provider (if required)</label>
+              <p id="roadmapJobContext" class="form-label" dir="auto"></p>
+              <input id="roadmapApiKeyInput" type="password" autocomplete="off" aria-describedby="roadmapJobContext">
+            </div>
+            <button id="retryRoadmapBtn" class="btn btn-secondary btn-sm" hidden>Regenerate roadmap for this revision</button>
+            <div class="markdown-view" id="gapAnalysisView" dir="auto"></div>
+            <div class="download-grid">
+              <a id="downloadGapBtn" class="btn btn-secondary" href="#" target="_blank">📥 Download Roadmap (MD)</a>
+            </div>
+          </div>
+
+          <!-- Tab 4: Fact-Check Audit -->
+          <div id="tab-audit" class="tab-content" role="tabpanel" aria-labelledby="button-tab-audit" tabindex="0">
+            <p class="form-label">Fact-check audit remains available even when CV deliverables are blocked.</p>
+            <a id="downloadAuditBtn" class="btn btn-secondary btn-sm" href="#" target="_blank">📥 Download Verification Audit</a>
+            <a id="downloadSourcesBtn" class="btn btn-secondary btn-sm" href="#">Download source audit</a>
+            <a id="downloadReviewBtn" class="btn btn-secondary btn-sm" href="#">Download review history</a>
+
+            <section id="factualReviewPanel" hidden aria-labelledby="factualReviewTitle">
+              <h3 id="factualReviewTitle">Resolve a factual claim</h3>
+              <div class="review-grid">
+                <div><h4>Draft claim and reason</h4><pre id="reviewClaim" dir="auto"></pre></div>
+                <div><h4>Original or active candidate source</h4><pre id="reviewSource" dir="auto"></pre></div>
+              </div>
+              <label for="reviewActionSelect">Resolution</label>
+              <select id="reviewActionSelect">
+                <option value="draft">Correct the draft in the CV editor</option>
+                <option value="ocr">Correct an OCR transcription after checking the original</option>
+                <option value="evidence">Add a fact confirmed by the client</option>
+                <option value="unresolved">Keep this claim unresolved</option>
+              </select>
+              <label for="reviewSourceSelect">Candidate source record</label><select id="reviewSourceSelect"></select>
+              <label for="reviewEvidenceInput">Corrected transcription or confirmed evidence (include role context)</label>
+              <textarea id="reviewEvidenceInput" dir="auto"></textarea>
+              <label for="reviewAuthorInput">Reviewer name</label><input id="reviewAuthorInput" type="text" autocomplete="name">
+              <label><input id="reviewConfirmation" type="checkbox"> I checked the original transcription or confirmed the new fact with the client.</label>
+              <p class="form-label">Every change is recorded. The complete draft must pass verification again.</p>
+              <button id="submitReviewBtn" class="btn btn-primary btn-sm">Record change and reverify CV</button>
+            </section>
+            <div class="table-container">
+              <table id="auditTable">
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Claim Extracted</th>
+                    <th>Status</th>
+                    <th>Review reason</th>
+                    <th>Source and location</th><th>Review</th>
+                  </tr>
+                </thead>
+                <tbody id="auditTableBody">
+                  <tr><td colspan="6" style="text-align:center;">No claims analyzed yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- Interactive Questionnaire Modal -->
+  <div class="modal-overlay" id="questionnaireModal" role="dialog" aria-modal="true" aria-labelledby="questionnaireTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="questionnaireTitle" style="font-size: 16px; font-weight: 700; color: #f59e0b;">⚠️ Client Intake Questionnaire Required</h3>
+        <button class="btn-sm btn-secondary" id="closeQuestionnaireBtn" aria-label="Close questionnaire">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="questionnaireError" role="alert"></p>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+          The intake analysis determined that critical details are missing from the client materials. Please answer the questions below to resume the pipeline without hallucinating.
+        </p>
+        <div id="questionnaireList"></div>
+        <label for="resumeApiKeyInput">API key for the original job provider (if required)</label>
+        <p id="resumeJobContext" class="form-label" dir="auto"></p>
+        <input id="resumeApiKeyInput" type="password" autocomplete="off" aria-describedby="resumeJobContext">
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" id="cancelQuestionnaireBtn">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="submitAnswersBtn">Submit Answers & Continue Pipeline</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/api.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>

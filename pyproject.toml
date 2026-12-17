@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cv-engine"
+version = "0.2.0"
+description = "Local grounded CV drafting, factual review and career roadmaps"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "python-docx==1.2.0", "pdfplumber==0.11.10", "requests==2.34.2", "beautifulsoup4==4.14.3",
+]
+
+[project.optional-dependencies]
+openai = ["openai==3.46.0"]
+claude = ["anthropic==2.6.0"]
+ocr = ["pytesseract==0.3.13"]
+pdf = ["docx2pdf==0.1.8; sys_platform == 'win32'"]
+dev = ["playwright==1.58.0", "ruff==0.17.4", "pip-audit==2.10.1"]
+
+[project.scripts]
+cv-engine = "cv_engine.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["cv_engine*"]
+
+[tool.setuptools.package-data]
+cv_engine = ["web/*.html", "web/*.css", "web/*.js"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+"cv_engine/test*.py" = ["E402"]

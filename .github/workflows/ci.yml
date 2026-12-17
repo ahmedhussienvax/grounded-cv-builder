@@ -1,0 +1,45 @@
+name: Local release checks
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  python:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      CV_ENGINE_LLM_PROVIDER: ollama
+      CV_ENGINE_PDF_BACKEND: disabled
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r requirements-dev.lock
+      - run: python -m pip install --no-deps .
+      - run: ruff check cv_engine tools
+      - run: python -m unittest discover -s cv_engine -t . -p 'test*.py' -q
+      - run: python -m cv_engine --help
+      - if: runner.os == 'Windows'
+        run: .\start.cmd --help
+      - run: python -m cv_engine --doctor
+      - run: python -m playwright install chromium
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix .qa/ui axe-core@4.14.0 --no-audit --no-fund
+      - run: python tools/check_ui.py
+      - run: python tools/check_live_ui.py
+      - run: python -m pip_audit -r requirements.lock --disable-pip --no-deps
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t cv-engine:ci .
+      - run: docker run --rm --network none -e CV_ENGINE_PDF_BACKEND=disabled cv-engine:ci python -m unittest discover -s cv_engine -t . -p 'test*.py' -q
+      - run: mkdir -p .qa && chmod 777 .qa
+      - run: docker run --rm --network none -v "$PWD/.qa:/qa" cv-engine:ci python tools/check_documents.py --output-dir /qa/documents

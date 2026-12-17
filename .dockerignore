@@ -1,0 +1,18 @@
+# Only explicit application inputs belong in the build context.
+**
+!Dockerfile
+!requirements.txt
+!requirements.lock
+!pyproject.toml
+!README.md
+!.env.example
+!web_app.py
+!cv_engine/
+!cv_engine/*.py
+!cv_engine/web/
+!cv_engine/web/index.html
+!cv_engine/web/*.css
+!cv_engine/web/*.js
+!tools/
+!tools/check_ui.py
+!tools/*.py

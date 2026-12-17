@@ -1,0 +1,17 @@
+# Core (required)
+python-docx==1.2.0
+pdfplumber==0.11.10
+requests==2.34.2
+beautifulsoup4==4.14.3
+
+# LLM providers (install the one you use)
+openai==3.46.0          # or install the package's [openai] profile
+# google-generativeai>=0.5.0    # pip install google-generativeai
+# anthropic>=0.25.0             # pip install anthropic
+
+# OCR fallback (optional — LLM vision is primary)
+# pytesseract>=0.3.10           # pip install pytesseract
+# Pillow>=10.0.0                # pip install Pillow
+
+# PDF output (optional — requires MS Word on Windows)
+# docx2pdf>=0.10                # pip install docx2pdf
